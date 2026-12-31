@@ -1,0 +1,61 @@
+; Volante HID virtual en modo usuario. Usa los componentes HID que ya trae Windows.
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Provider%
+CatalogFile = volante.cat
+DriverVer   = 12/30/2026,1.0.0.0
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+volante.dll = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[Manufacturer]
+%Provider% = Models, NTamd64.10.0...22000
+
+[Models.NTamd64.10.0...22000]
+%Device% = Install, Root\VolantePC
+
+[Install.NT]
+CopyFiles = Files
+Include   = MsHidUmdf.inf, WUDFRD.inf
+Needs     = MsHidUmdf.NT, WUDFRD_LowerFilter.NT
+
+[Files]
+volante.dll
+
+[Install.NT.HW]
+Include = MsHidUmdf.inf, WUDFRD.inf
+Needs   = MsHidUmdf.NT.HW, WUDFRD_LowerFilter.NT.HW
+
+[Install.NT.Services]
+Include = MsHidUmdf.inf, WUDFRD.inf
+Needs   = MsHidUmdf.NT.Services, WUDFRD_LowerFilter.NT.Services
+
+[Install.NT.Filters]
+Include = WUDFRD.inf
+Needs   = WUDFRD_LowerFilter.NT.Filters
+
+[Install.NT.Wdf]
+UmdfService              = VolantePC, UmdfInstall
+UmdfServiceOrder         = VolantePC
+UmdfKernelModeClientPolicy = AllowKernelModeClients
+UmdfFileObjectPolicy     = AllowNullAndUnknownFileObjects
+UmdfMethodNeitherAction  = Copy
+UmdfFsContextUsePolicy   = CanUseFsContext2
+
+[UmdfInstall]
+UmdfLibraryVersion = 2.15.0
+ServiceBinary      = %13%\volante.dll
+
+[Strings]
+Provider = "Volante PC"
+Disk     = "Disco de Volante PC"
+Device   = "Volante PC (virtual)"

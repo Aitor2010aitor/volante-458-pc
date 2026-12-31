@@ -1,0 +1,58 @@
+; Mando de Xbox virtual en modo usuario, alimentado por volante.py.
+[Version]
+Signature   = "$WINDOWS NT$"
+; La clase de los mandos de Xbox 360: Windows.Gaming.Input ignora los de otra clase.
+Class       = XnaComposite
+ClassGuid   = {d61ca365-5af4-4486-998b-9db4734c6ca3}
+Provider    = %Provider%
+CatalogFile = mando.cat
+DriverVer   = 12/30/2026,1.0.0.3
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+mando.dll = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[Manufacturer]
+%Provider% = Models, NTamd64.10.0...22000
+
+[Models.NTamd64.10.0...22000]
+%Device% = Install, Root\VolantePCMando
+
+[Install.NT]
+CopyFiles = Files
+Include   = WUDFRD.inf
+Needs     = WUDFRD.NT
+
+[Files]
+mando.dll
+
+[Install.NT.HW]
+Include = WUDFRD.inf
+Needs   = WUDFRD.NT.HW
+AddReg  = Security
+
+[Security]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGWGX;;;WD)(A;;GRGWGX;;;AC)"
+
+[Install.NT.Services]
+Include = WUDFRD.inf
+Needs   = WUDFRD.NT.Services
+
+[Install.NT.Wdf]
+UmdfService      = VolantePCMando, UmdfInstall
+UmdfServiceOrder = VolantePCMando
+
+[UmdfInstall]
+UmdfLibraryVersion = 2.15.0
+ServiceBinary      = %13%\mando.dll
+
+[Strings]
+Provider = "Volante PC"
+Disk     = "Disco de Volante PC"
+Device   = "Volante PC (mando de Xbox virtual)"

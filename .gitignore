@@ -1,0 +1,14 @@
+# Ajustes y calibracion de cada persona
+ajustes*.json
+mapa*.json
+# Registros de instalacion: llevan el nombre del usuario y del PC
+*.log
+# Generado al compilar
+__pycache__/
+obj/
+paquete/
+build/
+.venv/
+*.obj
+*.spec
+lector/lector.exe

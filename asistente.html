@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configurar volante</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#15171a;color:#f3f1ec;font:18px/1.5 "Segoe UI",sans-serif}
+header{display:flex;justify-content:space-between;gap:16px;padding:18px 28px;color:#b5b8bd;font-size:16px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;gap:20px}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.15;margin:0;max-width:18ch;text-wrap:balance}
+p{margin:0;max-width:46ch;color:#c9cbd0}
+#pic{height:230px;display:flex;align-items:center;justify-content:center}
+#pic svg{height:100%}
+.key{min-width:130px;height:130px;padding:0 28px;border-radius:65px;border:6px solid #ffc928;display:grid;place-items:center;font-size:44px;font-weight:700}
+.go{animation:go 1s ease-in-out infinite alternate}
+@keyframes go{from{transform:translateX(0)}to{transform:translateX(var(--d,0)) translateY(var(--v,0))}}
+@media(prefers-reduced-motion:reduce){.go{animation:none}}
+button{font:600 18px "Segoe UI",sans-serif;padding:13px 26px;border-radius:8px;border:0;background:#ffc928;color:#15171a;cursor:pointer}
+button.alt{background:#2b2f35;color:#f3f1ec}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+nav{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+[hidden]{display:none!important}
+#bar{height:6px;background:#2b2f35}#bar i{display:block;height:100%;width:0;background:#ffc928;transition:width .3s}
+.meters{display:grid;gap:12px;width:min(520px,90vw);text-align:left}
+.meters div{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:12px}
+.meters span{height:16px;background:#2b2f35;border-radius:4px;position:relative;overflow:hidden}
+.meters i{position:absolute;top:0;bottom:0;left:0;background:#ffc928}
+.meters b{text-align:right;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><span id="conn">Buscando el volante…</span><span id="num"></span></header>
+<div id="bar"><i></i></div>
+<main>
+ <div id="pic"></div>
+ <h1 id="title" aria-live="polite">Vamos a configurar tu volante</h1>
+ <p id="text">Te iré diciendo en voz alta qué tienes que hacer. Sube el volumen. No hace falta tocar el ratón: paso solo al siguiente.</p>
+ <div class="meters" id="meters" hidden>
+  <div>Giro<span><i id="mS"></i></span><b id="tS"></b></div>
+  <div>Acelerador<span><i id="mG"></i></span><b id="tG"></b></div>
+  <div>Freno<span><i id="mB"></i></span><b id="tB"></b></div>
+  <p id="pressed"></p>
+ </div>
+ <nav><button id="start">Empezar</button><button id="again" class="alt" hidden>Repetir la voz</button><button id="skip" class="alt" hidden>No lo tengo, saltar</button></nav>
+</main>
+<script>
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const api=(n,b={})=>fetch('/api/'+n,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
+const arrow=(d,v,rot)=>`<svg viewBox="0 0 200 160" aria-hidden="true"><g class="go" style="--d:${d}px;--v:${v}px"><path transform="rotate(${rot} 100 80)" d="M40 62h70V28l60 52-60 52V98H40z" fill="#ffc928"/></g></svg>`;
+const L=arrow(-14,0,180),R=arrow(14,0,0),U=arrow(0,-14,270),D=arrow(0,14,90),key=t=>`<div class="key">${t}</div>`;
+const pedals=on=>`<svg viewBox="0 0 220 200" aria-hidden="true">${[20,130].map((x,i)=>`<g ${i===on?'class="go" style="--v:12px"':''}><rect x="${x}" y="70" width="70" height="115" rx="10" fill="${i===on?'#ffc928':'#2b2f35'}"/>${i===on?`<path d="M${x+22} 8h26v26h18l-31 30-31-30h18z" fill="#ffc928"/>`:''}</g>`).join('')}</svg>`;
+const STEPS=[
+ ['axis','left',L,'Gira a tope hacia la flecha y aguanta','Gira el volante a la izquierda, hacia donde apunta la flecha, a tope, y aguanta.'],
+ ['axis','right',R,'Ahora a tope hacia este lado y aguanta','Ahora gira a la derecha, hacia donde apunta la flecha, a tope, y aguanta.'],
+ ['axis','gas',pedals(1),'Pisa el acelerador a fondo y aguanta','Suelta el volante. Pisa el acelerador a fondo, el pedal amarillo del dibujo, y aguanta.','Es el pedal amarillo del dibujo.'],
+ ['axis','brake',pedals(0),'Pisa el freno a fondo y aguanta','Pisa el freno a fondo, el otro pedal, y aguanta.','Es el pedal amarillo del dibujo.'],
+ ['button','leva_izq',L,'Pulsa la leva de este lado','Pulsa la leva de detrás del volante, la del lado de la flecha.'],
+ ['button','leva_der',R,'Pulsa la leva de este lado','Ahora la otra leva, la del lado de la flecha.'],
+ ...['A','B','X','Y'].map(b=>['button',b.toLowerCase(),key(b),`Pulsa el botón ${b}`,`Pulsa el botón ${{A:'a',B:'be',X:'equis',Y:'i griega'}[b]}.`]),
+ ['button','arriba',U,'Cruceta: pulsa hacia la flecha','En la cruceta, pulsa arriba.'],
+ ['button','derecha',R,'Cruceta: pulsa hacia la flecha','En la cruceta, pulsa hacia la flecha.'],
+ ['button','abajo',D,'Cruceta: pulsa hacia la flecha','En la cruceta, pulsa abajo.'],
+ ['button','izquierda',L,'Cruceta: pulsa hacia la flecha','En la cruceta, pulsa hacia la flecha.'],
+ ['button','menu',key('☰'),'Pulsa el botón Menú','Pulsa el botón menú, el de las tres rayitas.'],
+ ['button','vista',key('⧉'),'Pulsa el botón Vista','Pulsa el botón vista, el de los dos cuadraditos.'],
+ ...[1,2,3,4].map(n=>['button','extra'+n,key('?'),'¿Queda algún otro botón? Púlsalo','Si te queda algún botón sin usar, púlsalo. Si no, dale a saltar.']),
+];
+let spoken='',skip=false,running=false;
+function say(t){spoken=t;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';
+ const v=speechSynthesis.getVoices();u.voice=v.find(x=>x.lang==='es-ES')||v.find(x=>x.lang.startsWith('es'))||null;speechSynthesis.speak(u)}
+function show(pic,title,text=''){$('pic').innerHTML=pic;$('title').textContent=title;$('text').innerHTML=text}
+async function rest(first){
+ show(key('✋'),'Suelta todo',first?'Mueve un pelín el volante, déjalo en el centro y quita manos y pies.':'Deja el volante quieto en el centro.');
+ say(first?'Mueve un poquito el volante, y después suéltalo todo.':'Suéltalo todo.');
+ await sleep(first?3500:900);while(!(await api('rest')).ok)await sleep(200)}
+async function run(){
+ running=true;$('meters').hidden=true;$('start').hidden=true;$('again').hidden=false;await api('begin');await rest(true);
+ for(let i=0;i<STEPS.length;i++){
+  const[kind,name,pic,title,voice,note]=STEPS[i];skip=false;$('skip').hidden=name==='left'||name==='right';
+  $('num').textContent=`Paso ${i+1} de ${STEPS.length}`;document.querySelector('#bar i').style.width=100*i/STEPS.length+'%';
+  await api('step');show(pic,title,note);say(voice);
+  let ok=false;while(!ok&&!skip){await sleep(120);ok=(await api('check',{kind,name})).ok}
+  if(ok){show(key('✓'),'¡Bien!');say('Bien.');await sleep(700)}
+  if(skip&&name.startsWith('extra'))break;
+  if(ok&&(kind==='axis'&&name!=='left'))await rest(false);else if(ok)await sleep(300);
+ }
+ await api('save');document.querySelector('#bar i').style.width='100%';$('num').textContent='';$('skip').hidden=$('again').hidden=true;
+ say('Listo. Ya he aprendido tu volante. Muévelo y comprueba que todo va bien.');running=false;home()}
+function home(){show('','Volante configurado','Gira, pisa y pulsa para comprobarlo. Deja el programa abierto mientras juegas.');
+ $('meters').hidden=false;$('start').hidden=false;$('start').textContent='Volver a configurar';$('start').className='alt'}
+$('start').onclick=()=>run().catch(e=>{running=false;$('start').hidden=false;show('','Se ha cortado la conexión con el programa','Vuelve a abrirlo y pulsa Empezar.')});
+$('again').onclick=()=>say(spoken);$('skip').onclick=()=>skip=true;
+let first=true;
+async function poll(){try{const s=await(await fetch('/api/state')).json();
+ $('conn').textContent=(s.connected?'Volante conectado':'No encuentro el volante: revisa el cable USB')+(s.ready?' · Volante virtual: '+s.wheel:'');
+ if(first&&s.ready&&!running)home();first=false;
+ if(s.live&&!running){const l=s.live,p=v=>Math.round(v*100)+'%';
+  $('mS').style.cssText=`left:${50+Math.min(0,l.steer)*50}%;width:${Math.abs(l.steer)*50}%`;$('tS').textContent=p(l.steer);
+  $('mG').style.width=$('tG').textContent=p(l.gas);$('mB').style.width=$('tB').textContent=p(l.brake);
+  $('pressed').textContent=l.pressed.length?'Pulsado: '+l.pressed.join(', ').replaceAll('_',' '):'Ningún botón pulsado'}
+ }catch{$('conn').textContent='El programa está cerrado'}setTimeout(poll,running?1000:60)}
+poll();speechSynthesis.getVoices();
+</script></body></html>
