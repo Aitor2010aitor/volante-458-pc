@@ -67,6 +67,6 @@ Cierra el programa y los juegos. En PowerShell **como administrador**:
 .\driver\desinstalar.ps1
 ```
 
-Quita los dos drivers, sus certificados y el servicio. Después puedes borrar la carpeta del proyecto.
+Quita los dos drivers, sus certificados y el servicio. Después puedes borrar la carpeta del proyecto y la configuración, que está en `%APPDATA%\Volante PC`.
 
 **No subas ni compartas los archivos `instalar.log`:** llevan el nombre de tu usuario y de tu PC. Git ya los ignora.

@@ -30,7 +30,14 @@ Al cambiar de modo, Windows puede pedirte permiso. Si el juego estaba abierto y 
 
 **Botones:** elige qué botón recibe el juego con cada uno del volante.
 
-Los ajustes se guardan solos en `ajustes.json`, y los controles aprendidos en `mapa.json`.
+## Dónde se guarda
+
+Todo se guarda solo en `%APPDATA%\Volante PC` y se recupera al abrir el programa:
+
+- `ajustes.json`: el modo elegido (volante o mando), si estaba activado, los pedales, el giro y los botones.
+- `mapa.json`: los controles aprendidos y el centro.
+
+Para empezar de cero, cierra el programa y borra esa carpeta.
 
 ## Bus Simulator 27
 

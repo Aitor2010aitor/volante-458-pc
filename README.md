@@ -27,7 +27,7 @@ El driver es propio, escrito desde cero. Los juegos pueden ver el volante de dos
 
 1. Instala el driver y el lector: [docs/instalar.md](docs/instalar.md).
 2. Abre el programa de una de estas dos formas:
-   - **Sin Python:** abre `exe\VolantePC.exe`. Guarda los ajustes en su misma carpeta.
+   - **Sin Python:** abre `exe\VolantePC.exe`.
    - **Con Python 3.12 o posterior:**
 
      ```powershell
@@ -37,6 +37,8 @@ El driver es propio, escrito desde cero. Los juegos pueden ver el volante de dos
 
 3. Pulsa **Aprender controles** y sigue los pasos.
 4. Deja el programa abierto mientras juegas.
+
+El programa recuerda la última configuración, también si cambias entre Python y el `.exe`.
 
 ## Documentación
 

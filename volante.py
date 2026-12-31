@@ -8,7 +8,9 @@ asistente web y los envia a nuestro driver de volante virtual.
 """
 import ctypes as C
 import json
+import os
 import random
+import shutil
 import socket
 import struct
 import sys
@@ -19,15 +21,42 @@ from ctypes import wintypes as W
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-# En el .exe los ajustes van junto al programa y la web dentro de el.
 HERE = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
-DATA = Path(getattr(sys, "_MEIPASS", HERE))
+DATA = Path(getattr(sys, "_MEIPASS", HERE))  # en el .exe la web va dentro
+# Carpeta comun: la version de Python y el .exe comparten la configuracion.
+STORE = Path(os.environ["APPDATA"]) / "Volante PC"
 SIM = "--sim" in sys.argv
-CONFIG = HERE / ("mapa-sim.json" if SIM else "mapa.json")
-SETTINGS = HERE / ("ajustes-sim.json" if SIM else "ajustes.json")
+CONFIG = STORE / ("mapa-sim.json" if SIM else "mapa.json")
+SETTINGS = STORE / ("ajustes-sim.json" if SIM else "ajustes.json")
 PORT = 8459 if SIM else 8458
 READER_PORT = 8460
 DPAD = ("arriba", "derecha", "abajo", "izquierda")
+
+
+# ------------------------------------------------------------- configuracion
+def import_old():
+    """Las primeras versiones guardaban junto al programa: se copia una vez, sin borrar lo antiguo."""
+    for path in (CONFIG, SETTINGS):
+        old = HERE / path.name
+        if not SIM and not path.exists() and old.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(old, path)
+
+
+def load(path):
+    """Lo guardado, o None si no hay nada o esta estropeado."""
+    try:
+        return json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def store(path, data):
+    """Escribe aparte y cambia el archivo de golpe: un corte no deja la configuracion a medias."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, indent=2), "utf-8")
+    os.replace(temp, path)
 
 
 # ------------------------------------------------------------------- lectura
@@ -351,12 +380,12 @@ class App:
         self.mapping = {"axes": {}, "buttons": {}}
         self.ready = False
         self.settings = json.loads(json.dumps(DEFAULTS))
-        if SETTINGS.exists():
-            self.settings.update(json.loads(SETTINGS.read_text("utf-8")))
+        import_old()
+        self.settings.update(load(SETTINGS) or {})
         self.prepare()
-        if CONFIG.exists():
-            self.mapping = json.loads(CONFIG.read_text("utf-8"))
-            self.ready = True
+        saved = load(CONFIG)
+        if saved:
+            self.mapping, self.ready = saved, True
         self.reader = (SimReader if SIM else ServiceReader)(self.on_report)
 
     @property
@@ -400,7 +429,7 @@ class App:
 
     def save_settings(self):
         with self.lock:
-            SETTINGS.write_text(json.dumps(self.settings, indent=2), "utf-8")
+            store(SETTINGS, self.settings)
 
     def center(self):
         """La posicion actual pasa a ser el centro."""
@@ -412,7 +441,7 @@ class App:
             if abs(now - 32768) > 10000:  # girado: seguro que no es el centro
                 return False
             axes["left"]["rest"] = axes["right"]["rest"] = now
-            CONFIG.write_text(json.dumps(self.mapping, indent=2), "utf-8")
+            store(CONFIG, self.mapping)
         self.refresh()
         return True
 
@@ -496,7 +525,7 @@ class App:
         with self.lock:
             if not {"left", "right"} <= self.mapping["axes"].keys():
                 return {"ok": False}
-            CONFIG.write_text(json.dumps(self.mapping, indent=2), "utf-8")
+            store(CONFIG, self.mapping)
             self.ready = True
             return {"ok": True}
 
